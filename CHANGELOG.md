@@ -2,6 +2,21 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Semantic Versioning](https://semver.org).
 
+## 1.0.0-beta.2
+
+### Added
+
+- Commands with subcommands, permissions, checked arguments and tab completion.
+- Configs that add their new options by themselves and keep everything the server owner wrote.
+- Messages in several languages, from files in the `lang` folder.
+- Menus with pages.
+- A `debug` subcommand with a report about the server, and detailed logs that can be turned on without a restart.
+- Old color codes such as `&c` and `&#ff8800` next to MiniMessage.
+
+### Changed
+
+- `Menu.open` throws when `MenuListener.register` was not called, because players could take the items.
+
 ## 1.0.0-beta.1
 
 ### Added
