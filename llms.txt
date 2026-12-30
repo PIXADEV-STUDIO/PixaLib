@@ -10,7 +10,7 @@ This file is the complete public API. If a class or method is not listed here, i
 2. Call `MenuListener.register(this, 150)` exactly once in `onEnable`, not on reload. Without it `Menu.open` throws.
 3. Use menus, items, `PlayerSync.send` and all of Bukkit on the main thread. Run database queries off the main thread: `Bukkit.getScheduler().runTaskAsynchronously(plugin, ...)`, then go back with `runTask(plugin, ...)`.
 4. HikariCP and the JDBC drivers are not inside PixaLib. A plugin that uses `SqlDatabase` lists them in `libraries` of plugin.yml.
-5. Add the item plugins you support to `softdepend`. Never add PixaLib to `depend`.
+5. Add the item plugins you support, and PlaceholderAPI if you use `Placeholders`, to `softdepend`. Never add PixaLib to `depend`.
 6. Text is MiniMessage (`<red>`, `<gradient:red:blue>`). Old codes such as `&c` work only in `Messages` and in templates passed through `Text.legacy`. Variables are `{name}`, given as name and value pairs.
 7. Do not list a command made with `CommandTree` in plugin.yml.
 8. Create a new `Menu` each time you open one for a player. Do not extend `Menu`, it is final.
@@ -25,7 +25,7 @@ plugin.yml, only the parts related to PixaLib:
 
 ```yaml
 api-version: '1.21'
-softdepend: [Nexo, Oraxen, ItemsAdder, PhoenixPack]
+softdepend: [Nexo, Oraxen, ItemsAdder, PhoenixPack, PlaceholderAPI]
 libraries: # only with SqlDatabase
   - com.zaxxer:HikariCP:6.1.0
   - org.xerial:sqlite-jdbc:3.47.1.0
@@ -68,6 +68,16 @@ final class Pages<T> // a list in some slots of a Menu, pages count from 1
 	int count()                                                // at least 1
 ```
 
+```java
+final class Confirmation // "are you sure?" in a Menu. Closing the menu means no
+	Confirmation(Menu menu)                                                        // replaces the onClose of the menu
+	Confirmation yes(Collection<Integer> slots, ItemStack icon, Consumer<Player> handler)
+	Confirmation no(Collection<Integer> slots, ItemStack icon, Consumer<Player> handler)
+	void open(Player player)                                                       // instead of menu.open. Throws IllegalStateException when yes or no is missing
+```
+
+`Confirmation` closes the menu by itself and runs one handler a tick later, so the handler may open another menu right away. Nothing runs when the player left or died. Check the money and the offer again in the yes handler, time passed since the menu was opened.
+
 `Pages` changes the menu in place, so call `menu.open(player)` once. `Icons.missing()` returns the `List<String>` of custom items that were not found.
 
 All clicks and drags in a menu are cancelled already, do not cancel them again. To open another menu from a click handler, schedule it for the next tick with `Bukkit.getScheduler().runTask(plugin, () -> other.open(player))`.
@@ -94,6 +104,39 @@ final class Text
 	static Component menu(String template, String... variables)   // for menu titles, names and lore: not italic, understands Nexo tags
 	static String replace(String template, String... variables)   // only replaces, returns the template with raw values
 	static String legacy(String template)                        // &c, &l, &#ff8800 and § codes to MiniMessage, tags stay. For templates from files, never for text written by players
+```
+
+```java
+final class Placeholders // PlaceholderAPI, safe to call when it is not installed
+	static boolean isAvailable()
+	static void register(Plugin plugin, String identifier, BiFunction<OfflinePlayer, String, String> values) // once in onEnable. register(this, "shop", (player, name) -> name.equals("offers") ? "5" : null) adds %shop_offers%. player can be null or offline, return null for unknown names. Any thread, read only from memory
+	static String fill(OfflinePlayer player, String template) // before chat or menu: Text.chat(Placeholders.fill(player, template), ...). Colors in values work, other tags are plain text
+	static String raw(OfflinePlayer player, String text)      // unchanged values, for comparing. Not for templates
+
+final class Formats // immutable, create it again when the messages are loaded again
+	static Formats of(Messages messages)
+	String number(long value)        // 1 250 000
+	String number(double value)      // 1 250,5, rounded to two decimals
+	String compact(long value)       // 1,25 mln, cut to two decimals
+	String compact(double value)
+	String time(Duration duration)   // the two largest units: 2 dni 3 godz.
+```
+
+The results of `Formats` are for showing, use them as variables. The language files need these texts when you use it:
+
+```yaml
+Format:
+  Group: ","
+  Decimal: "."
+  Thousand: "{number}k"
+  Million: "{number}M"
+  Billion: "{number}B"
+  Trillion: "{number}T"
+  Day: "{number} day"
+  Days: "{number} days"
+  Hours: "{number} h"
+  Minutes: "{number} min"
+  Seconds: "{number} s"
 ```
 
 `chat` and `menu` show tags inside values as plain text. To insert a value that contains formatting, put it in the template with `replace` first, never with text written by a player. Do not put text written by a player inside a tag such as `<click:...>`.
@@ -172,6 +215,16 @@ Command:
   Unknown-Player: "<red>{value} is not online."
   Wrong-Number: "<red>{value} must be a number from {min} to {max}."
   Unknown-Option: "<red>{value} is not one of: {options}"
+```
+
+## pl.pixadev.pixalib.cooldown
+
+```java
+final class Cooldowns // keep one in a field. Leaving the server does not reset it, a restart does. Any thread
+	Cooldowns()
+	boolean start(UUID player, String action, Duration wait) // true: may do it now and the wait starts. false: still waiting
+	Duration left(UUID player, String action)                // zero when there is no wait
+	void clear(UUID player, String action)
 ```
 
 ## pl.pixadev.pixalib.debug

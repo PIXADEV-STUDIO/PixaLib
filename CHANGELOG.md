@@ -2,6 +2,24 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Semantic Versioning](https://semver.org).
 
+## 1.0.0-beta.4
+
+### Added
+
+- Placeholders of PlaceholderAPI: add your own in one line and use the ones of other plugins in texts. Nothing breaks when PlaceholderAPI is missing.
+- Numbers and times as players read them, such as `1 250`, `1.25M` and `2 days 3 h`, with the words taken from the language file.
+- A confirmation in a menu that runs one answer only and ignores the second click of a double click.
+- Cooldowns for commands and other actions.
+
+### Changed
+
+- A name in a config that cannot be read is reported with the file and the line.
+
+### Fixed
+
+- A value after a single `\` in a text could create a clickable tag.
+- A close handler that fails while the plugin is disabled no longer leaves the menus of other players open.
+
 ## 1.0.0-beta.3
 
 ### Fixed
