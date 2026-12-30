@@ -22,7 +22,7 @@ read -r url sum < <(curl -fsSL -A "$agent" "$api/versions/$version/builds/latest
 echo "Paper $version: ${url##*/}"
 curl -fsSL -A "$agent" -o paper.jar "$url"
 echo "$sum  paper.jar" | sha256sum --check --quiet
-curl -fsSL -o plugins/PlaceholderAPI.jar "https://repo.extendedclip.com/releases/me/clip/placeholderapi/$papi/placeholderapi-$papi.jar"
+curl -fsSL -o plugins/PlaceholderAPI.jar "https://github.com/PlaceholderAPI/PlaceholderAPI/releases/download/$papi/PlaceholderAPI-$papi.jar"
 
 printf 'online-mode=false\nserver-ip=127.0.0.1\nlevel-type=flat\n' > server.properties
 timeout 300 java -Xmx2G -Dcom.mojang.eula.agree=true -jar paper.jar --nogui < /dev/null | tee server.log
