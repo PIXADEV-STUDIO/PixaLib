@@ -19,3 +19,35 @@ jobs:
           java-version: 21
           cache: maven
       - run: mvn -B -ntp verify
+
+  server:
+    name: Paper ${{ matrix.paper }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - paper: '1.21'
+            java: 21
+          - paper: latest
+            java: 25
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test
+          MYSQL_DATABASE: test
+        ports: ['3306:3306']
+        options: --health-cmd "mysqladmin ping -h 127.0.0.1 -ptest" --health-interval 5s --health-retries 20
+    env:
+      MYSQL_PORT: 3306
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+      - run: server-test/build.sh
+      - run: server-test/run.sh ${{ matrix.paper }}

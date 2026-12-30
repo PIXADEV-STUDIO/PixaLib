@@ -1,0 +1,20 @@
+Command:
+  No-Permission: "<red>You do not have permission."
+  Players-Only: "<red>Only players can do this."
+  Usage: "<gray>{usage}"
+  Unknown-Player: "<red>{value} is not online."
+  Wrong-Number: "<red>{value} must be a number from {min} to {max}."
+  Unknown-Option: "<red>{value} is not one of: {options}"
+
+Format:
+  Group: ","
+  Decimal: "."
+  Thousand: "{number}k"
+  Million: "{number}M"
+  Billion: "{number}B"
+  Trillion: "{number}T"
+  Day: "{number} day"
+  Days: "{number} days"
+  Hours: "{number} h"
+  Minutes: "{number} min"
+  Seconds: "{number} s"
