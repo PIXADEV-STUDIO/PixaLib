@@ -1,0 +1,15 @@
+# Changelog
+
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Semantic Versioning](https://semver.org).
+
+## 1.0.0-beta.1
+
+### Added
+
+- Menus that items cannot be taken out of, with click handlers and slot ranges such as `9-12`.
+- Items from Nexo, Oraxen, ItemsAdder and PhoenixPack by one id, e.g. `nexo:ruby`.
+- SQLite and MySQL connection pools.
+- Player sync between servers, with one proxy jar for Velocity and BungeeCord.
+- MiniMessage texts with `{name}` variables.
+- A strict yml reader that names the file and the path of a wrong value.
+- Optional bStats metrics that count the servers using PixaLib.

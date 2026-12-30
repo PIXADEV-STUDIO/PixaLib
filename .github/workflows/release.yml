@@ -1,0 +1,35 @@
+name: Release
+
+on:
+  push:
+    tags: ['[0-9]*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Read the release notes
+        run: .github/scripts/release-notes.sh "$VERSION" > "$RUNNER_TEMP/notes.md"
+      - name: Build
+        run: mvn -B -ntp verify
+      - name: Publish
+        # Fails when the tag and the version in pom.xml differ, because the jars have another name
+        run: |
+          options=(--verify-tag --title "PixaLib $VERSION" --notes-file "$RUNNER_TEMP/notes.md")
+          if [[ "$VERSION" == *-* ]]; then options+=(--prerelease); fi
+          gh release create "$VERSION" "${options[@]}" \
+            "paper/target/PixaLib-$VERSION.jar" \
+            "paper/target/PixaLib-$VERSION-sources.jar" \
+            "proxy/target/PixaLib-Proxy-$VERSION.jar"
