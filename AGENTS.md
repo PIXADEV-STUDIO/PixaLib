@@ -7,7 +7,7 @@ For people and AI agents that change the library itself. To use PixaLib in a plu
 - Many copies of PixaLib run on one server, each relocated into another plugin. Do not rely on shared static state or class names between plugins, and do not read resources by absolute path.
 - Do not break public classes, methods, the `pixalib:sync` message format or yml formats before the next major version. The proxy and the servers are updated at different times.
 - Nexo, Oraxen, ItemsAdder and PhoenixPack are optional. Touch their classes only inside `item/*Hook` and `text/NexoTags`, after checking that the plugin is enabled.
-- Do not copy code from libraries whose license does not allow it in an MIT project. This includes MineAcademy Foundation and anything under GPL.
+- Do not copy code from libraries whose license does not allow it in an MIT project, for example anything under GPL.
 - Wrong input throws an exception that says what is wrong and where. No silent default values.
 - Tabs, `final` classes and variables, early returns. Comments only for reasons that the code does not show. Javadoc on public API must say which thread to use when it matters.
 - A change of the public API also changes `llms.txt` and `CHANGELOG.md`.
