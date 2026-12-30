@@ -174,7 +174,7 @@ final class Messages // texts of one language from lang/<language>.yml, immutabl
 	String template(String key)                                    // the raw text, e.g. for Text.menu
 ```
 
-Put `lang/en.yml` and every translation in the jar resources. Keys are full paths such as `Shop.Bought`. Values are texts in quotes or lists of them (one text with several lines). The optional root key `Prefix` can be used as `{prefix}` in the other texts. The main language must have every key.
+Put `lang/en.yml` and every translation in the jar resources. Keys are full paths such as `Shop.Bought`. Values are texts in quotes or lists of them (one text with several lines). The optional root key `Prefix` can be used as `{prefix}` in the other texts. The main language must have every key. Never name a key `Yes`, `No`, `On` or `Off`: yml reads them as `true` and `false`.
 
 ## pl.pixadev.pixalib.command
 
@@ -288,6 +288,8 @@ PixaLibMetrics.start(Plugin)    // optional, counts the server as a PixaLib user
 ```
 
 ## Example
+
+A complete plugin with a config, languages, SQLite, a confirmation, cooldowns and commands: https://github.com/PIXADEV-STUDIO/PixaLib/tree/main/example
 
 ```java
 package com.example.shop;
