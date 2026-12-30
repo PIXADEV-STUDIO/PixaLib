@@ -1,0 +1,36 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code
+      description: The smallest code that shows the problem.
+      render: java
+  - type: textarea
+    id: log
+    attributes:
+      label: Error from the console
+      description: The full stack trace. Remove passwords and addresses.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: PixaLib version
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: Server and version
+      placeholder: Paper 1.21.11, Java 21
+    validations:
+      required: true

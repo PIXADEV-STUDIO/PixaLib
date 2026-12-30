@@ -1,0 +1,183 @@
+# PixaLib
+
+> Library for Minecraft plugins on Paper 1.21 or newer (Purpur and Leaf too), Java 21. It is built into the plugin jar and relocated, it is not a plugin server owners install. Not for Spigot or Folia.
+
+This file is the complete public API. If a class or method is not listed here, it does not exist. PixaLib has no command framework, no paged menus, no language files, no economy and no config writer.
+
+## Rules
+
+1. Relocate `pl.pixadev.pixalib` into the package of the plugin. In the source code import `pl.pixadev.pixalib...`, the build tool renames it.
+2. Call `MenuListener.register(this, 150)` exactly once in `onEnable`, not on reload. Without it players can take items out of menus.
+3. Use menus, items, `PlayerSync.send` and all of Bukkit on the main thread. Run database queries off the main thread: `Bukkit.getScheduler().runTaskAsynchronously(plugin, ...)`, then go back with `runTask(plugin, ...)`.
+4. HikariCP and the JDBC drivers are not inside PixaLib. A plugin that uses `SqlDatabase` lists them in `libraries` of plugin.yml.
+5. Add the item plugins you support to `softdepend`. Never add PixaLib to `depend`.
+6. Text is MiniMessage (`<red>`, `<gradient:red:blue>`), not `&c` or `§c`. Variables are `{name}`, given as name and value pairs.
+7. Create a new `Menu` each time you open one for a player. Do not extend `Menu`, it is final.
+
+## Build
+
+Maven: repository `https://jitpack.io`, dependency `com.github.PIXADEV-STUDIO.PixaLib:pixalib:VERSION` in compile scope, and maven-shade-plugin 3.6.0 or newer with a relocation of `pl.pixadev.pixalib` to `<plugin package>.pixalib`.
+Gradle: the same repository and dependency in `implementation`, plugin `com.gradleup.shadow`, and `relocate("pl.pixadev.pixalib", "<plugin package>.pixalib")` in `shadowJar`.
+VERSION is a tag from https://github.com/PIXADEV-STUDIO/PixaLib/releases. Compile against `io.papermc.paper:paper-api:1.21-R0.1-SNAPSHOT` (provided or compileOnly) from `https://repo.papermc.io/repository/maven-public/`.
+
+plugin.yml, only the parts related to PixaLib:
+
+```yaml
+api-version: '1.21'
+softdepend: [Nexo, Oraxen, ItemsAdder, PhoenixPack]
+libraries: # only with SqlDatabase
+  - com.zaxxer:HikariCP:6.1.0
+  - org.xerial:sqlite-jdbc:3.47.1.0
+  - com.mysql:mysql-connector-j:9.4.0
+```
+
+## pl.pixadev.pixalib.menu
+
+```java
+MenuListener.register(Plugin plugin, long clickCooldownMillis) // 0 turns the cooldown off
+
+final class Menu
+	Menu(int rows, Component title)                 // rows 1 to 6, slots count from 0
+	void set(int slot, ItemStack item)              // does nothing when clicked
+	void set(int slot, ItemStack item, Consumer<InventoryClickEvent> handler)
+	void fillEmpty(ItemStack item)                  // background, call it last
+	void onBottomClick(Consumer<InventoryClickEvent> handler) // clicks in the player's own inventory, event.getSlot() is its slot
+	void onClose(Consumer<Player> handler)          // one tick after the player closed it, may open another menu. Not when another inventory replaces this one
+	void clear()                                    // removes items and their handlers
+	void retitle(Component title)                   // starts an empty inventory, fill it and call open again
+	int size()
+	void open(Player player)
+
+final class Icons
+	static ItemStack create(Plugin plugin, String icon) // "diamond" or "nexo:ruby". Material names ignore case and may start with minecraft:. Unknown material throws IllegalArgumentException, missing custom item becomes a barrier and a log warning
+	static ItemStack decorate(ItemStack item, Component name, List<Component> lore, boolean glow) // a copy for menus only, not for items you give to players. Background: Text.menu(" ") and List.of()
+
+final class Slots
+	static Set<Integer> parse(Object value, int menuSize) // 22, "0,1,2", "9-12", "9-11,18-20" or a list. Throws IllegalArgumentException
+```
+
+All clicks and drags in a menu are cancelled already, do not cancel them again. To open another menu from a click handler, schedule it for the next tick with `Bukkit.getScheduler().runTask(plugin, () -> other.open(player))`.
+
+## pl.pixadev.pixalib.item
+
+Ids: `nexo:id`, `oraxen:id`, `itemsadder:namespace:id`, `phoenixpack:id`.
+
+```java
+final class CustomItems
+	static boolean isCustom(String id)                       // only checks the prefix
+	static Optional<ItemStack> find(String id)               // throws IllegalArgumentException when the prefix is unknown
+	static void onLoad(Plugin plugin, Runnable callback)     // main thread, after an item plugin loads or reloads its items. Call once in onEnable
+```
+
+Item plugins often load their items after your onEnable. Build icons when the menu opens, or rebuild stored ones in `onLoad`.
+
+## pl.pixadev.pixalib.text
+
+```java
+final class Text
+	static Component chat(String template, String... variables)   // Text.chat("<green>Hi {player}", "player", player.getName())
+	static Component menu(String template, String... variables)   // for menu titles, names and lore: not italic, understands Nexo tags
+	static String replace(String template, String... variables)   // only replaces, returns the template with raw values
+```
+
+`chat` and `menu` show tags inside values as plain text. To insert a value that contains formatting, put it in the template with `replace` first, never with text written by a player. Do not put text written by a player inside a tag such as `<click:...>`.
+
+## pl.pixadev.pixalib.config
+
+```java
+final class YamlNode // every getter throws IllegalStateException with the file and path when the value is missing or has the wrong type
+	static YamlNode load(Plugin plugin, String fileName)              // from the plugin data folder, copied from the jar when missing. Broken yml throws IllegalStateException
+	static YamlNode of(String file, ConfigurationSection section)
+	boolean has(String key)
+	List<String> keys()
+	YamlNode child(String key)
+	String text(String key)                   // not blank
+	String rawText(String key)                // may be blank
+	boolean bool(String key)
+	int integer(String key)
+	long longInteger(String key)
+	double decimal(String key)
+	List<String> lines(String key)
+	Set<Integer> slots(String key, int menuSize) // the format of Slots.parse, but throws IllegalStateException like the rest
+	IllegalStateException invalid(String key, String problem)         // for your own checks: throw node.invalid("Price", "must be positive")
+```
+
+There are no default values on purpose. Check optional keys with `has`. To reload, call `load` again and replace your old values only after everything was read.
+
+## pl.pixadev.pixalib.database
+
+```java
+final class SqlDatabase implements AutoCloseable
+	static SqlDatabase sqlite(String name, File file) throws IOException // creates missing folders
+	static SqlDatabase mysql(String name, MySqlLogin login)
+	Connection connection() throws SQLException      // always in try-with-resources
+	boolean isSqlite()
+	String autoIncrementKey()                        // column type: "id " + database.autoIncrementKey()
+	void addColumnIfMissing(String table, String column, String definition) throws SQLException // "BIGINT NOT NULL DEFAULT 0". Takes its own connection
+	void close()                                     // in onDisable
+
+record MySqlLogin(String host, int port, String database, String username, String password, boolean useSsl, int poolSize)
+```
+
+`name` is only shown in logs, use the plugin name. Both factories connect right away and throw a RuntimeException when the database cannot be reached: log it and disable the plugin.
+
+SQLite has one connection. Never ask for a second one while the same thread still holds the first. This includes `addColumnIfMissing`: call it after the block that creates the table is closed. Use `PreparedStatement` for values. SQLite and MySQL write upserts differently: `ON CONFLICT(column) DO UPDATE SET` and `ON DUPLICATE KEY UPDATE`.
+
+## pl.pixadev.pixalib.sync
+
+For networks where the servers share one MySQL database. Needs PixaLib-Proxy on Velocity or BungeeCord.
+
+```java
+final class PlayerSync implements AutoCloseable
+	static PlayerSync register(Plugin plugin, String topic, PlayerSync.Handler handler) // topic e.g. "myplugin:balance", the same on every server
+	boolean send(UUID target, byte[] payload)  // main thread. false: no player here can carry the message. true does not confirm delivery
+	void close()                               // in onDisable
+	interface Handler { void receive(Player player, byte[] payload); } // main thread of the server the player is on
+```
+
+The message means "reload this player from the database". Save first, then send, usually with `new byte[0]` (null is not allowed). Without the proxy plugin it is safe to use, `send` just returns false for players who are not on this server. Never apply values from the payload, it can be forged.
+
+## pl.pixadev.pixalib and pl.pixadev.pixalib.metrics
+
+```java
+PixaLib.version()               // String
+PixaLibMetrics.start(Plugin)    // optional, counts the server as a PixaLib user on bStats. Separate from the bStats of your plugin
+```
+
+## Example
+
+```java
+package com.example.shop;
+
+import java.util.List;
+
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import pl.pixadev.pixalib.config.YamlNode;
+import pl.pixadev.pixalib.menu.Icons;
+import pl.pixadev.pixalib.menu.Menu;
+import pl.pixadev.pixalib.menu.MenuListener;
+import pl.pixadev.pixalib.text.Text;
+
+public final class ShopPlugin extends JavaPlugin {
+
+	private YamlNode config;
+
+	@Override
+	public void onEnable() {
+		MenuListener.register(this, 150);
+		config = YamlNode.load(this, "shop.yml"); // Title: "<gold>Shop", Icon: "nexo:ruby", Slots: "11-15"
+	}
+
+	public void openShop(Player player) {
+		final Menu menu = new Menu(3, Text.menu(config.text("Title")));
+
+		for (final int slot : config.slots("Slots", menu.size()))
+			menu.set(slot, Icons.decorate(Icons.create(this, config.text("Icon")), Text.menu("<red>Slot {slot}", "slot", String.valueOf(slot)), List.of(), false),
+					event -> player.sendMessage(Text.chat("<green>You clicked {slot}", "slot", String.valueOf(slot))));
+
+		menu.open(player);
+	}
+}
+```
