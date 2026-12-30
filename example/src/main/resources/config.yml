@@ -1,0 +1,31 @@
+# A file from the lang folder, without .yml
+Language: "en"
+
+# How long a player waits between two purchases
+Wait-Seconds: 3
+
+Menu:
+  Rows: 3
+  # One slot, a range or a list, e.g. "10-16" or "10,12,14"
+  Offer-Slots: "10-16"
+  Previous-Slot: 18
+  Next-Slot: 26
+  Background: "gray_stained_glass_pane"
+
+Confirmation:
+  Offer-Slot: 13
+  Yes-Slots: "10-11"
+  Yes-Icon: "lime_dye"
+  No-Slots: "15-16"
+  No-Icon: "red_dye"
+
+# Item is a material or an item of another plugin, e.g. "nexo:ruby". The price is in emeralds.
+Offers:
+  bread:
+    Item: "bread"
+    Amount: 16
+    Price: 2
+  pearls:
+    Item: "ender_pearl"
+    Amount: 4
+    Price: 10

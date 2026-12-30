@@ -1,0 +1,41 @@
+Prefix: "<gradient:#ff8800:#ffcc00>Sklep</gradient> <dark_gray>» "
+
+Menu:
+  Title: "Sklep"
+  Offer-Name: "<yellow>{name}"
+  Offer-Lore:
+    - "<gray>Ilość: <white>{amount}"
+    - "<gray>Cena w szmaragdach: <green>{price}"
+  Page: "<gray>Strona {page}"
+  Confirm-Title: "Kupić {name}?"
+  Accept: "<green>Kup, cena w szmaragdach: {price}"
+  Decline: "<red>Wróć"
+
+Bought: "{prefix}<green>Kupiono: {name}. Zapłacono szmaragdami: {price}."
+Too-Expensive: "{prefix}<red>Brakuje szmaragdów, cena to {price}."
+Unavailable: "{prefix}<red>{name}: chwilowo niedostępne."
+Wait: "{prefix}<red>Poczekaj {time}."
+Total: "{prefix}<gray>Zakupy gracza {player}: {count}."
+Reloaded: "{prefix}<green>Przeładowano."
+Reload-Failed: "{prefix}<red>Nic nie zmieniono, powód jest w konsoli."
+
+Command:
+  No-Permission: "{prefix}<red>Nie masz uprawnień."
+  Players-Only: "{prefix}<red>Tylko gracz może to zrobić."
+  Usage: "{prefix}<gray>{usage}"
+  Unknown-Player: "{prefix}<red>Gracza {value} nie ma na serwerze."
+  Wrong-Number: "{prefix}<red>{value} musi być liczbą od {min} do {max}."
+  Unknown-Option: "{prefix}<red>Nie ma opcji {value}. Do wyboru: {options}"
+
+Format:
+  Group: " "
+  Decimal: ","
+  Thousand: "{number} tys."
+  Million: "{number} mln"
+  Billion: "{number} mld"
+  Trillion: "{number} bln"
+  Day: "{number} dzień"
+  Days: "{number} dni"
+  Hours: "{number} godz."
+  Minutes: "{number} min"
+  Seconds: "{number} s"
