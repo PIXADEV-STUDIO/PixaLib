@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -103,7 +104,13 @@ public final class MenuListener implements Listener {
 		for (final Player player : List.copyOf(Bukkit.getOnlinePlayers()))
 			if (openMenu(player) instanceof Menu menu) {
 				player.closeInventory();
-				menu.closed(player);
+
+				// One broken handler must not leave the menus of the other players open
+				try {
+					menu.closed(player);
+				} catch (final RuntimeException ex) {
+					plugin.getLogger().log(Level.SEVERE, "The close handler of a menu failed while the plugin was disabled", ex);
+				}
 
 				// The close handler may have opened another one
 				if (openMenu(player) instanceof Menu)
