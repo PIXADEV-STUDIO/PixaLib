@@ -2,7 +2,7 @@ package pl.pixadev.pixalib.text;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.UnaryOperator;
+import java.util.function.BiFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -40,7 +40,7 @@ public final class Text {
 	 * Replaces the variables and nothing else. Unknown ones stay as they are.
 	 */
 	public static String replace(String template, String... variables) {
-		return replace(UnaryOperator.identity(), template, variables);
+		return replace((value, start) -> value, template, variables);
 	}
 
 	/**
@@ -53,7 +53,7 @@ public final class Text {
 	}
 
 	private static Component parse(MiniMessage miniMessage, String template, String... variables) {
-		return miniMessage.deserialize(replace(Text::escape, template, variables));
+		return miniMessage.deserialize(replace((value, start) -> afterBackslash(template, start, escape(value)), template, variables));
 	}
 
 	// MiniMessage.escapeTags leaves backslashes alone, so a value ending with one would escape the next tag of the template
@@ -61,16 +61,28 @@ public final class Text {
 		return value.replace("\\", "\\\\").replace("<", "\\<");
 	}
 
-	private static String replace(UnaryOperator<String> valueMapper, String template, String... variables) {
+	/**
+	 * A single backslash of the template right before the value would undo the escaping of the value, so it becomes a double one.
+	 */
+	static String afterBackslash(String template, int start, String value) {
+		int backslashes = 0;
+
+		while (backslashes < start && template.charAt(start - backslashes - 1) == '\\')
+			backslashes++;
+
+		return backslashes % 2 == 0 ? value : "\\" + value;
+	}
+
+	private static String replace(BiFunction<String, Integer, String> valueMapper, String template, String... variables) {
 		if (variables.length % 2 != 0)
 			throw new IllegalArgumentException("Variables must be name and value pairs");
 
 		final Map<String, String> values = new HashMap<>();
 
 		for (int i = 0; i < variables.length; i += 2)
-			values.put(variables[i], valueMapper.apply(variables[i + 1]));
+			values.put(variables[i], variables[i + 1]);
 
 		return VARIABLE.matcher(template).replaceAll(match ->
-				Matcher.quoteReplacement(values.containsKey(match.group(1)) ? values.get(match.group(1)) : match.group()));
+				Matcher.quoteReplacement(values.containsKey(match.group(1)) ? valueMapper.apply(values.get(match.group(1)), match.start()) : match.group()));
 	}
 }
