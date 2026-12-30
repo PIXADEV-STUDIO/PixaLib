@@ -1,0 +1,5 @@
+name: PixaLib-Proxy
+version: '${project.version}'
+description: Forwards PixaLib sync messages to the server a player is on.
+author: PixaDev
+main: pl.pixadev.pixalib.proxy.BungeePlugin
