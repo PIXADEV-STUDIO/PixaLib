@@ -8,9 +8,12 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.concurrent.TimeUnit;
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
+
+import pl.pixadev.pixalib.debug.DebugLog;
 
 /**
  * A SQLite or MySQL connection pool. Queries block, so run them outside the main thread.
@@ -74,7 +77,25 @@ public final class SqlDatabase implements AutoCloseable {
 	 * Use it in a try-with-resources, closing it gives it back to the pool.
 	 */
 	public Connection connection() throws SQLException {
-		return dataSource.getConnection();
+		final long start = System.nanoTime();
+		final Connection connection = dataSource.getConnection();
+
+		DebugLog.log(DebugLog.DATABASE, () -> "Connection after " + millisSince(start) + " ms for " + Thread.currentThread().getName());
+
+		return connection;
+	}
+
+	/**
+	 * How long the database takes to answer a small query. Blocks, so do not call it on the main thread.
+	 */
+	public long pingMillis() throws SQLException {
+		final long start = System.nanoTime();
+
+		try (Connection connection = connection(); Statement statement = connection.createStatement()) {
+			statement.execute("SELECT 1");
+		}
+
+		return millisSince(start);
 	}
 
 	public boolean isSqlite() {
@@ -108,6 +129,10 @@ public final class SqlDatabase implements AutoCloseable {
 					throw ex;
 			}
 		}
+	}
+
+	private static long millisSince(long start) {
+		return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
 	}
 
 	// Not DatabaseMetaData.getColumns: on MySQL it also finds tables of other databases

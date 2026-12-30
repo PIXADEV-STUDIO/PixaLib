@@ -13,6 +13,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 
+import pl.pixadev.pixalib.debug.DebugLog;
+
 /**
  * Tells the server a player is on that something about them changed. Needs PixaLib-Proxy on the proxy.
  *
@@ -62,17 +64,31 @@ public final class PlayerSync implements AutoCloseable {
 		final Player local = Bukkit.getPlayer(target);
 
 		if (local != null) {
+			DebugLog.log(DebugLog.SYNC, () -> topic + " for " + local.getName() + " stays on this server");
 			handler.receive(local, payload);
 			return true;
 		}
 
 		for (final Player carrier : Bukkit.getOnlinePlayers())
 			if (carrier.getListeningPluginChannels().contains(CHANNEL)) {
+				DebugLog.log(DebugLog.SYNC, () -> topic + " for " + target + " sent through " + carrier.getName());
 				carrier.sendPluginMessage(plugin, CHANNEL, encode(target, payload));
 				return true;
 			}
 
+		DebugLog.log(DebugLog.SYNC, () -> topic + " for " + target + " not sent, " + describe());
 		return false;
+	}
+
+	/**
+	 * Whether messages can reach the proxy right now, in words for a report. Main thread only.
+	 */
+	public static String describe() {
+		if (Bukkit.getOnlinePlayers().isEmpty())
+			return "unknown until a player joins";
+
+		return Bukkit.getOnlinePlayers().stream().anyMatch(player -> player.getListeningPluginChannels().contains(CHANNEL))
+				? "PixaLib-Proxy answers" : "no PixaLib-Proxy on the proxy";
 	}
 
 	@Override
@@ -114,6 +130,8 @@ public final class PlayerSync implements AutoCloseable {
 		}
 
 		final Player player = Bukkit.getPlayer(target);
+
+		DebugLog.log(DebugLog.SYNC, () -> topic + " received for " + (player == null ? target + ", who is not here" : player.getName()));
 
 		if (player != null)
 			handler.receive(player, payload);
