@@ -2,6 +2,12 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Semantic Versioning](https://semver.org).
 
+## 1.0.0-beta.3
+
+### Fixed
+
+- The library can be downloaded from JitPack again. Version 1.0.0-beta.2 is only available as files on GitHub, use this one instead. Nothing else changed.
+
 ## 1.0.0-beta.2
 
 ### Added
