@@ -90,7 +90,11 @@ public final class Menu implements InventoryHolder {
 		return inventory.getSize();
 	}
 
+	/**
+	 * @throws IllegalStateException when {@link MenuListener#register} was not called
+	 */
 	public void open(Player player) {
+		MenuListener.requireRegistered();
 		player.openInventory(inventory);
 	}
 
