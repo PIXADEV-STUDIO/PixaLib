@@ -30,12 +30,17 @@ record ShopSettings(Messages messages, Formats formats, Duration waitTime, int r
 		if (rows < 1 || rows > 6)
 			throw menu.invalid("Rows", "must be from 1 to 6");
 
+		final int waitSeconds = config.integer("Wait-Seconds");
+
+		if (waitSeconds < 0)
+			throw config.invalid("Wait-Seconds", "must not be negative");
+
 		final int size = rows * 9;
 
-		return new ShopSettings(messages, Formats.of(messages), Duration.ofSeconds(config.integer("Wait-Seconds")),
-				rows, menu.slots("Offer-Slots", size), slot(menu, "Previous-Slot", size), slot(menu, "Next-Slot", size), item(menu, "Background"),
-				slot(confirmation, "Offer-Slot", size), confirmation.slots("Yes-Slots", size), item(confirmation, "Yes-Icon"),
-				confirmation.slots("No-Slots", size), item(confirmation, "No-Icon"),
+		return new ShopSettings(messages, Formats.of(messages), Duration.ofSeconds(waitSeconds),
+				rows, slots(menu, "Offer-Slots", size), slot(menu, "Previous-Slot", size), slot(menu, "Next-Slot", size), item(menu, "Background"),
+				slot(confirmation, "Offer-Slot", size), slots(confirmation, "Yes-Slots", size), item(confirmation, "Yes-Icon"),
+				slots(confirmation, "No-Slots", size), item(confirmation, "No-Icon"),
 				offers.keys().stream().map(name -> Offer.read(name, offers.child(name))).toList());
 	}
 
@@ -54,6 +59,15 @@ record ShopSettings(Messages messages, Formats formats, Duration waitTime, int r
 			throw node.invalid(key, "is not an item");
 
 		return item;
+	}
+
+	private static Collection<Integer> slots(YamlNode node, String key, int size) {
+		final Collection<Integer> slots = node.slots(key, size);
+
+		if (slots.isEmpty())
+			throw node.invalid(key, "must have at least one slot");
+
+		return slots;
 	}
 
 	private static int slot(YamlNode node, String key, int size) {

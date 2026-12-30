@@ -6,7 +6,6 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.logging.Level;
 
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
@@ -41,7 +40,7 @@ public final class ExampleShop extends JavaPlugin implements Listener {
 		settings = ShopSettings.load(this);
 
 		try {
-			purchases = new Purchases(new File(getDataFolder(), "purchases.db"));
+			purchases = new Purchases(new File(getDataFolder(), "purchases.db"), getLogger());
 		} catch (final IOException | SQLException ex) {
 			throw new IllegalStateException("The database cannot be opened", ex);
 		}
@@ -49,10 +48,10 @@ public final class ExampleShop extends JavaPlugin implements Listener {
 		MenuListener.register(this, 150);
 		Placeholders.register(this, "exampleshop", this::placeholder);
 		getServer().getPluginManager().registerEvents(this, this);
-		getServer().getOnlinePlayers().forEach(player -> load(player.getUniqueId()));
+		getServer().getOnlinePlayers().forEach(player -> purchases.load(player.getUniqueId()));
 
 		final CommandTree command = new CommandTree("exampleshop", List.of("eshop"))
-				.on("", "exampleshop.use", call -> new ShopMenu(this, settings, this::buy).open(call.player()))
+				.on("", "exampleshop.use", call -> new ShopMenu(this, () -> settings, this::buy).open(call.player()))
 				.on("total", "exampleshop.admin", call -> showTotal(call.sender(), call.player("player")), Argument.player("player"))
 				.on("reload", "exampleshop.admin", call -> reload(call.sender()));
 
@@ -71,7 +70,7 @@ public final class ExampleShop extends JavaPlugin implements Listener {
 
 	@EventHandler
 	public void onJoin(PlayerJoinEvent event) {
-		load(event.getPlayer().getUniqueId());
+		purchases.load(event.getPlayer().getUniqueId());
 	}
 
 	@EventHandler
@@ -86,7 +85,8 @@ public final class ExampleShop extends JavaPlugin implements Listener {
 		// Not Icons.create for custom items, it returns a barrier when the item does not exist
 		final Optional<ItemStack> item = CustomItems.isCustom(offer.item()) ? CustomItems.find(offer.item()) : Optional.of(Icons.create(this, offer.item()));
 
-		if (item.isEmpty()) {
+		// The offer may be gone or have another price after a reload
+		if (item.isEmpty() || !settings.offers().contains(offer)) {
 			settings.messages().send(player, "Unavailable", "name", offer.name());
 			return;
 		}
@@ -107,7 +107,7 @@ public final class ExampleShop extends JavaPlugin implements Listener {
 		player.getInventory().addItem(item.get()).values().forEach(left -> player.getWorld().dropItem(player.getLocation(), left));
 		settings.messages().send(player, "Bought", "name", offer.name(), "price", price);
 
-		runDatabaseTask(() -> purchases.add(id));
+		purchases.add(id);
 	}
 
 	private void showTotal(CommandSender sender, Player player) {
@@ -134,25 +134,5 @@ public final class ExampleShop extends JavaPlugin implements Listener {
 		final Integer count = purchases.count(player.getUniqueId());
 
 		return count == null ? "" : String.valueOf(count);
-	}
-
-	private void load(UUID player) {
-		runDatabaseTask(() -> purchases.load(player));
-	}
-
-	private void runDatabaseTask(DatabaseTask task) {
-		getServer().getScheduler().runTaskAsynchronously(this, () -> {
-			try {
-				task.run();
-			} catch (final SQLException ex) {
-				getLogger().log(Level.SEVERE, "The database does not answer", ex);
-			}
-		});
-	}
-
-	@FunctionalInterface
-	private interface DatabaseTask {
-
-		void run() throws SQLException;
 	}
 }
