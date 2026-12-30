@@ -215,7 +215,15 @@ final class YamlUpdate {
 	}
 
 	private String key(NodeTuple entry) {
-		return entry.getKeyNode().getTag().equals(Tag.MERGE) ? MERGE_KEY : keys.read(entry.getKeyNode());
+		if (entry.getKeyNode().getTag().equals(Tag.MERGE))
+			return MERGE_KEY;
+
+		try {
+			return keys.read(entry.getKeyNode());
+		} catch (final RuntimeException ex) {
+			throw new IllegalStateException(file + " has a name in line " + (entry.getKeyNode().getStartMark().getLine() + 1) + " that cannot be read: "
+					+ ex.getMessage(), ex);
+		}
 	}
 
 	private static int column(NodeTuple entry) {
