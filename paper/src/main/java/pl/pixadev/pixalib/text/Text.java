@@ -43,6 +43,15 @@ public final class Text {
 		return replace(UnaryOperator.identity(), template, variables);
 	}
 
+	/**
+	 * Rewrites old color codes as MiniMessage: {@code &c}, {@code &l}, {@code &#ff8800}, {@code &x&f&f&8&8&0&0} and the same with {@code §}. MiniMessage tags
+	 * stay as they are, so both can be used in one text. Codes are lower case, a text such as "Q&A" does not change. Use it on templates from files, never
+	 * on text written by players.
+	 */
+	public static String legacy(String template) {
+		return LegacyCodes.toMiniMessage(template);
+	}
+
 	private static Component parse(MiniMessage miniMessage, String template, String... variables) {
 		return miniMessage.deserialize(replace(Text::escape, template, variables));
 	}
