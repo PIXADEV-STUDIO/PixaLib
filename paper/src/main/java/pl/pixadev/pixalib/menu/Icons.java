@@ -47,6 +47,13 @@ public final class Icons {
 	}
 
 	/**
+	 * Custom items that {@link #create} did not find the last time it was asked for them.
+	 */
+	public static List<String> missing() {
+		return List.copyOf(WARNED);
+	}
+
+	/**
 	 * Only for showing in a menu, the copy can lose the attributes of the original.
 	 *
 	 * @return a copy of the item with the name and lore, and without the vanilla details such as attributes

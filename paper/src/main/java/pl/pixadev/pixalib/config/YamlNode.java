@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.bukkit.configuration.ConfigurationSection;
@@ -46,6 +47,20 @@ public final class YamlNode {
 		}
 
 		return of(fileName, yaml);
+	}
+
+	/**
+	 * Like {@link #load}, but first adds the options that are new in this version of the plugin, with their comments. What the server owner wrote is never
+	 * changed or removed. The old file is copied to the backups folder and options that the plugin does not know are named in the log.
+	 *
+	 * @param ownerSections paths of sections where the owner adds and removes entries, e.g. "Shops". Nothing is added inside them, so deleted examples
+	 *                      do not come back
+	 */
+	public static YamlNode loadUpdated(Plugin plugin, String fileName, String... ownerSections) {
+		if (new File(plugin.getDataFolder(), fileName).exists())
+			YamlFiles.update(plugin, fileName, List.of(fileName), Set.of(ownerSections));
+
+		return load(plugin, fileName);
 	}
 
 	/**
@@ -144,6 +159,14 @@ public final class YamlNode {
 	 */
 	public IllegalStateException invalid(String key, String problem) {
 		return new IllegalStateException(file + ": " + pathOf(key) + " " + problem);
+	}
+
+	void collectTexts(String prefix, Map<String, String> texts) {
+		for (final String key : keys())
+			if (section.isConfigurationSection(key))
+				child(key).collectTexts(prefix + key + ".", texts);
+			else
+				texts.put(prefix + key, section.isList(key) ? String.join("\n", lines(key)) : rawText(key));
 	}
 
 	private void require(boolean valid, String key, String problem) {

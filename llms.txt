@@ -2,17 +2,18 @@
 
 > Library for Minecraft plugins on Paper 1.21 or newer (Purpur and Leaf too), Java 21. It is built into the plugin jar and relocated, it is not a plugin server owners install. Not for Spigot or Folia.
 
-This file is the complete public API. If a class or method is not listed here, it does not exist. PixaLib has no command framework, no paged menus, no language files, no economy and no config writer.
+This file is the complete public API. If a class or method is not listed here, it does not exist. PixaLib has no economy, no scoreboard and no way to save values into a config.
 
 ## Rules
 
 1. Relocate `pl.pixadev.pixalib` into the package of the plugin. In the source code import `pl.pixadev.pixalib...`, the build tool renames it.
-2. Call `MenuListener.register(this, 150)` exactly once in `onEnable`, not on reload. Without it players can take items out of menus.
+2. Call `MenuListener.register(this, 150)` exactly once in `onEnable`, not on reload. Without it `Menu.open` throws.
 3. Use menus, items, `PlayerSync.send` and all of Bukkit on the main thread. Run database queries off the main thread: `Bukkit.getScheduler().runTaskAsynchronously(plugin, ...)`, then go back with `runTask(plugin, ...)`.
 4. HikariCP and the JDBC drivers are not inside PixaLib. A plugin that uses `SqlDatabase` lists them in `libraries` of plugin.yml.
 5. Add the item plugins you support to `softdepend`. Never add PixaLib to `depend`.
-6. Text is MiniMessage (`<red>`, `<gradient:red:blue>`), not `&c` or `§c`. Variables are `{name}`, given as name and value pairs.
-7. Create a new `Menu` each time you open one for a player. Do not extend `Menu`, it is final.
+6. Text is MiniMessage (`<red>`, `<gradient:red:blue>`). Old codes such as `&c` work only in `Messages` and in templates passed through `Text.legacy`. Variables are `{name}`, given as name and value pairs.
+7. Do not list a command made with `CommandTree` in plugin.yml.
+8. Create a new `Menu` each time you open one for a player. Do not extend `Menu`, it is final.
 
 ## Build
 
@@ -56,6 +57,19 @@ final class Slots
 	static Set<Integer> parse(Object value, int menuSize) // 22, "0,1,2", "9-12", "9-11,18-20" or a list. Throws IllegalArgumentException
 ```
 
+```java
+final class Pages<T> // a list in some slots of a Menu, pages count from 1
+	Pages(Menu menu, Collection<Integer> slots, ItemStack background, Pages.Drawer<T> drawer) // drawer: (slot, entry) -> menu.set(slot, icon, handler)
+	void previousButton(int slot, IntFunction<ItemStack> icon) // icon gets the page the button leads to. On the first page the background is shown instead
+	void nextButton(int slot, IntFunction<ItemStack> icon)
+	void show(List<T> entries)                                 // call it after adding the buttons, and again when the entries changed
+	void show(int page)                                        // throws IllegalArgumentException when there is no such page
+	int page()
+	int count()                                                // at least 1
+```
+
+`Pages` changes the menu in place, so call `menu.open(player)` once. `Icons.missing()` returns the `List<String>` of custom items that were not found.
+
 All clicks and drags in a menu are cancelled already, do not cancel them again. To open another menu from a click handler, schedule it for the next tick with `Bukkit.getScheduler().runTask(plugin, () -> other.open(player))`.
 
 ## pl.pixadev.pixalib.item
@@ -66,6 +80,7 @@ Ids: `nexo:id`, `oraxen:id`, `itemsadder:namespace:id`, `phoenixpack:id`.
 final class CustomItems
 	static boolean isCustom(String id)                       // only checks the prefix
 	static Optional<ItemStack> find(String id)               // throws IllegalArgumentException when the prefix is unknown
+	static List<Plugin> plugins()                            // item plugins that are enabled
 	static void onLoad(Plugin plugin, Runnable callback)     // main thread, after an item plugin loads or reloads its items. Call once in onEnable
 ```
 
@@ -78,6 +93,7 @@ final class Text
 	static Component chat(String template, String... variables)   // Text.chat("<green>Hi {player}", "player", player.getName())
 	static Component menu(String template, String... variables)   // for menu titles, names and lore: not italic, understands Nexo tags
 	static String replace(String template, String... variables)   // only replaces, returns the template with raw values
+	static String legacy(String template)                        // &c, &l, &#ff8800 and § codes to MiniMessage, tags stay. For templates from files, never for text written by players
 ```
 
 `chat` and `menu` show tags inside values as plain text. To insert a value that contains formatting, put it in the template with `replace` first, never with text written by a player. Do not put text written by a player inside a tag such as `<click:...>`.
@@ -87,6 +103,7 @@ final class Text
 ```java
 final class YamlNode // every getter throws IllegalStateException with the file and path when the value is missing or has the wrong type
 	static YamlNode load(Plugin plugin, String fileName)              // from the plugin data folder, copied from the jar when missing. Broken yml throws IllegalStateException
+	static YamlNode loadUpdated(Plugin plugin, String fileName, String... ownerSections) // like load, but first adds options that are new in the jar, with comments
 	static YamlNode of(String file, ConfigurationSection section)
 	boolean has(String key)
 	List<String> keys()
@@ -102,7 +119,78 @@ final class YamlNode // every getter throws IllegalStateException with the file 
 	IllegalStateException invalid(String key, String problem)         // for your own checks: throw node.invalid("Price", "must be positive")
 ```
 
-There are no default values on purpose. Check optional keys with `has`. To reload, call `load` again and replace your old values only after everything was read.
+There are no default values on purpose. Check optional keys with `has`. To reload, load the file again and replace your old values only after everything was read.
+
+`loadUpdated` never changes or removes what the server owner wrote, and copies the old file to `backups/`. Pass the paths of sections where the owner adds and removes entries, e.g. `loadUpdated(this, "config.yml", "Shops")`, or deleted examples come back. Use plain `load` for files that consist only of such entries.
+
+```java
+final class Messages // texts of one language from lang/<language>.yml, immutable
+	static Messages load(Plugin plugin, String language, String mainLanguage) // Messages.load(this, config.text("Language"), "en"). Copies and updates the file like loadUpdated
+	Component get(String key, String... variables)                 // throws IllegalArgumentException when the key does not exist
+	void send(Audience target, String key, String... variables)    // sends nothing when the text is ""
+	String template(String key)                                    // the raw text, e.g. for Text.menu
+```
+
+Put `lang/en.yml` and every translation in the jar resources. Keys are full paths such as `Shop.Bought`. Values are texts in quotes or lists of them (one text with several lines). The optional root key `Prefix` can be used as `{prefix}` in the other texts. The main language must have every key.
+
+## pl.pixadev.pixalib.command
+
+```java
+final class CommandTree
+	CommandTree(String name, Collection<String> aliases)
+	CommandTree on(String path, String permission, Consumer<CommandCall> handler, Argument... arguments) // path: "" (no subcommand), "give" or "admin give"
+	CommandTree on(String path, Consumer<CommandCall> handler, Argument... arguments)                    // for everybody
+	void register(Plugin plugin, Supplier<Messages> messages) // once in onEnable, not on reload: register(this, () -> messages)
+
+final class Argument
+	static Argument player(String name)                       // online player
+	static Argument integer(String name, long min, long max)
+	static Argument decimal(String name, double min, double max)
+	static Argument choice(String name, Supplier<Collection<String>> options)
+	static Argument word(String name)
+	static Argument text(String name)                         // the rest of the command, only as the last one
+	Argument optional()                                       // Argument.word("reason").optional()
+
+final class CommandCall
+	CommandSender sender()
+	Player player()               // the sender. For the console it ends the command with a message, call it first
+	boolean has(String argument)  // for optional arguments
+	Player player(String argument)
+	int integer(String argument)
+	long longInteger(String argument)
+	double decimal(String argument)
+	String text(String argument)  // word, text and choice
+```
+
+Permissions, arguments, usage messages and tab completion are handled already. The language files need these texts:
+
+```yaml
+Command:
+  No-Permission: "<red>You do not have permission."
+  Players-Only: "<red>Only players can do this."
+  Usage: "<gray>{usage}"
+  Unknown-Player: "<red>{value} is not online."
+  Wrong-Number: "<red>{value} must be a number from {min} to {max}."
+  Unknown-Option: "<red>{value} is not one of: {options}"
+```
+
+## pl.pixadev.pixalib.debug
+
+```java
+final class DebugReport // new DebugReport(this).database(() -> database).addTo(commandTree, "myplugin.debug")
+	DebugReport(Plugin plugin)
+	DebugReport database(Supplier<SqlDatabase> database) // optional, null when not connected
+	DebugReport line(String name, Supplier<String> value)
+	DebugReport topic(String topic)                      // a topic of your own for "debug log"
+	void addTo(CommandTree command, String permission)   // adds "debug" and "debug log <topic>", call it before register
+
+final class DebugLog
+	static void log(String topic, Supplier<String> message) // printed only while the topic is on
+	static boolean toggle(Plugin plugin, String topic)
+	// topics: MENUS, DATABASE, SYNC, COMMANDS
+```
+
+Never put passwords or tokens in a report or a log.
 
 ## pl.pixadev.pixalib.database
 
@@ -112,6 +200,7 @@ final class SqlDatabase implements AutoCloseable
 	static SqlDatabase mysql(String name, MySqlLogin login)
 	Connection connection() throws SQLException      // always in try-with-resources
 	boolean isSqlite()
+	long pingMillis() throws SQLException            // off the main thread
 	String autoIncrementKey()                        // column type: "id " + database.autoIncrementKey()
 	void addColumnIfMissing(String table, String column, String definition) throws SQLException // "BIGINT NOT NULL DEFAULT 0". Takes its own connection
 	void close()                                     // in onDisable
@@ -131,6 +220,7 @@ For networks where the servers share one MySQL database. Needs PixaLib-Proxy on 
 final class PlayerSync implements AutoCloseable
 	static PlayerSync register(Plugin plugin, String topic, PlayerSync.Handler handler) // topic e.g. "myplugin:balance", the same on every server
 	boolean send(UUID target, byte[] payload)  // main thread. false: no player here can carry the message. true does not confirm delivery
+	static String describe()                   // whether the proxy plugin answers, for reports
 	void close()                               // in onDisable
 	interface Handler { void receive(Player player, byte[] payload); } // main thread of the server the player is on
 ```

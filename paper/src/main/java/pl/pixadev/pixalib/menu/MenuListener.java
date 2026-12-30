@@ -20,7 +20,11 @@ import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.plugin.Plugin;
 
+import pl.pixadev.pixalib.debug.DebugLog;
+
 public final class MenuListener implements Listener {
+
+	private static boolean registered;
 
 	private final Map<UUID, Long> lastClick = new HashMap<>();
 	private final Plugin plugin;
@@ -39,6 +43,12 @@ public final class MenuListener implements Listener {
 	 */
 	public static void register(Plugin plugin, long clickCooldownMillis) {
 		Bukkit.getPluginManager().registerEvents(new MenuListener(plugin, TimeUnit.MILLISECONDS.toNanos(clickCooldownMillis)), plugin);
+		registered = true;
+	}
+
+	static void requireRegistered() {
+		if (!registered)
+			throw new IllegalStateException("Call MenuListener.register in onEnable first, without it players can take items out of menus");
 	}
 
 	@EventHandler(priority = EventPriority.HIGHEST)
@@ -50,7 +60,12 @@ public final class MenuListener implements Listener {
 
 		final Consumer<InventoryClickEvent> handler = menu.handler(event);
 
-		if (handler != null && !tooFast(event.getWhoClicked().getUniqueId()))
+		final boolean run = handler != null && !tooFast(event.getWhoClicked().getUniqueId());
+
+		DebugLog.log(DebugLog.MENUS, () -> event.getWhoClicked().getName() + " clicked slot " + event.getRawSlot() + " with " + event.getClick()
+				+ (run ? "" : handler == null ? ", nothing is there" : ", too fast"));
+
+		if (run)
 			handler.accept(event);
 	}
 

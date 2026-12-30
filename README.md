@@ -11,7 +11,7 @@
 
 **The parts every Paper plugin needs, so you do not write them from scratch.**
 
-[Documentation](https://docs.pixadev.pl/plugins/pixalib/) · [Changelog](CHANGELOG.md) · [PixaDev](https://pixadev.pl)
+[API reference](llms.txt) · [Changelog](CHANGELOG.md) · [PixaDev](https://pixadev.pl)
 
 </div>
 
@@ -19,12 +19,15 @@ PixaLib is a small library for Minecraft plugins, made by [PixaDev](https://pixa
 
 | Part | What it does |
 |---|---|
-| **Menus** | Chest menus that items cannot be taken out of, with click handlers and slot ranges |
+| **Menus** | Chest menus that items cannot be taken out of, with click handlers, slot ranges and pages |
+| **Commands** | Subcommands, permissions, checked arguments and tab completion |
 | **Custom items** | Nexo, Oraxen, ItemsAdder and PhoenixPack by one id, such as `nexo:ruby` |
 | **Storage** | SQLite and MySQL connection pools, and columns added on update |
 | **Server sync** | Tell the server a player is on to reload them, through Velocity or BungeeCord |
-| **Text** | MiniMessage with safe `{name}` variables, and Nexo tags in menus |
-| **Config** | A yml reader that names the file and the exact path of a wrong value |
+| **Text** | MiniMessage with safe `{name}` variables, old `&c` codes, and Nexo tags in menus |
+| **Languages** | Messages from `lang/en.yml` and any other language, missing texts are added by themselves |
+| **Config** | Names the exact path of a wrong value, and adds new options without touching what the server owner wrote |
+| **Diagnostics** | A `debug` command with a report about the server, and detailed logs without a restart |
 
 Requires Java 21 and Paper 1.21 or newer, including forks such as Purpur and Leaf. Spigot and Folia are not supported.
 

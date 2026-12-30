@@ -1,5 +1,7 @@
 package pl.pixadev.pixalib.item;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -42,6 +44,13 @@ public final class CustomItems {
 	 */
 	public static boolean isCustom(String id) {
 		return source(id).isPresent();
+	}
+
+	/**
+	 * The item plugins that are enabled on this server.
+	 */
+	public static List<Plugin> plugins() {
+		return Arrays.stream(Source.values()).filter(Source::isEnabled).map(source -> Bukkit.getPluginManager().getPlugin(source.plugin)).toList();
 	}
 
 	/**
