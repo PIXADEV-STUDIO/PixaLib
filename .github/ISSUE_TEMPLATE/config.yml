@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Documentation
-    url: https://docs.pixadev.pl/plugins/pixalib/
-    about: Setup and guides
+    url: https://github.com/PIXADEV-STUDIO/PixaLib/blob/main/llms.txt
+    about: All classes and methods, the build setup and common mistakes
