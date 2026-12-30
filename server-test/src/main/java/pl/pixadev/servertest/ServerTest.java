@@ -44,7 +44,6 @@ public final class ServerTest extends JavaPlugin {
 	private static final int SECOND = 20;
 
 	private final List<String> problems = new ArrayList<>();
-	private final List<String> answers = new ArrayList<>();
 	private int checks;
 
 	@Override
@@ -60,7 +59,7 @@ public final class ServerTest extends JavaPlugin {
 			testConfirmations();
 			testMySql();
 		});
-		runLater(5 * SECOND, this::finish);
+		runLater(8 * SECOND, this::finish);
 	}
 
 	private void testExample() {
@@ -69,7 +68,8 @@ public final class ServerTest extends JavaPlugin {
 		check("the example reloads", run("eshop reload").contains("Reloaded."), true);
 		check("its placeholder needs a player", Placeholders.raw(null, "%exampleshop_total%"), "%exampleshop_total%");
 
-		Bukkit.dispatchCommand(sender(), "exampleshop debug");
+		final List<String> report = new ArrayList<>();
+		Bukkit.dispatchCommand(sender(report), "exampleshop debug");
 		final FakePlayer buyer = new FakePlayer();
 		Bukkit.getCommandMap().getCommand("exampleshop").execute(buyer.player(), "exampleshop", new String[0]);
 		buyer.click(10, ClickType.LEFT);
@@ -78,7 +78,7 @@ public final class ServerTest extends JavaPlugin {
 			buyer.close();
 		});
 
-		runLater(SECOND, () -> check("the report shows SQLite: " + answers, answers.toString().contains("Database: SQLite, answers in"), true));
+		runLater(3 * SECOND, () -> check("the report shows SQLite: " + report, report.toString().contains("Database: SQLite, answers in"), true));
 	}
 
 	private void testCommands() {
@@ -105,7 +105,10 @@ public final class ServerTest extends JavaPlugin {
 		});
 
 		check("colors work", Text.chat(Placeholders.fill(null, "%servertest_color%")), Text.chat("<red>Red <bold>bold"));
-		check("tags do not", isClickable(Text.chat(Placeholders.fill(null, "\\%servertest_hostile%"))), false);
+
+		final Component hostile = Text.chat(Placeholders.fill(null, "\\%servertest_hostile%"));
+		check("tags do not", isClickable(hostile), false);
+		check("they are shown", plain(hostile), "\\<click:run_command:'/op me'>x</click>");
 		check("the rest stays", Placeholders.fill(null, "&c50% off 100% %servertest_no% %nope%"), "&c50% off 100% %servertest_no% %nope%");
 	}
 
@@ -147,7 +150,8 @@ public final class ServerTest extends JavaPlugin {
 		yes.click(0, ClickType.LEFT);
 		check("a click right after opening is ignored", yes.top() != null, true);
 
-		runLater(SECOND, () -> {
+		// Longer than the ignored half a second, also when the server catches up on ticks
+		runLater(3 * SECOND, () -> {
 			yes.click(0, ClickType.LEFT);
 			no.click(8, ClickType.LEFT);
 			closed.close();
@@ -227,16 +231,20 @@ public final class ServerTest extends JavaPlugin {
 	}
 
 	private String run(String command) {
-		answers.clear();
-		Bukkit.dispatchCommand(sender(), command);
+		final List<String> answers = new ArrayList<>();
+		Bukkit.dispatchCommand(sender(answers), command);
 
 		return answers.toString();
 	}
 
-	private CommandSender sender() {
-		final Consumer<Component> receiver = message -> answers.add(PlainTextComponentSerializer.plainText().serialize(message));
+	private static CommandSender sender(List<String> answers) {
+		final Consumer<Component> receiver = message -> answers.add(plain(message));
 
 		return Bukkit.createCommandSender(receiver);
+	}
+
+	private static String plain(Component text) {
+		return PlainTextComponentSerializer.plainText().serialize(text);
 	}
 
 	private static boolean isClickable(Component text) {

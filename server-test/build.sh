@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-./mvnw -B -ntp -q -pl paper -am package
+./mvnw -B -ntp -q -pl paper -am clean package
 jar=$(ls paper/target/PixaLib-*.jar | grep -v sources)
 mkdir -p server-test/target
 cat > server-test/target/pixalib.pom <<'POM'
