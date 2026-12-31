@@ -23,6 +23,19 @@ final class YamlNodeTest {
 		assertProblem("config.yml: Menu.Lore contains '1' which is not a text in quotes", () -> menu.lines("Lore"));
 	}
 
+	@Test
+	void decimalsAreOrdinaryNumbers() throws InvalidConfigurationException {
+		final YamlConfiguration yaml = new YamlConfiguration();
+		yaml.loadFromString("Price: 17.50\nLoss: -3\nNaN: .NaN\nMore: .inf\nLess: -.inf\n");
+		final YamlNode config = YamlNode.of("config.yml", yaml);
+
+		assertEquals(17.5, config.decimal("Price"));
+		assertEquals(-3, config.decimal("Loss"));
+
+		for (final String key : new String[] { "NaN", "More", "Less" })
+			assertProblem("config.yml: " + key + " must be a number that is not NaN or infinite", () -> config.decimal(key));
+	}
+
 	private static void assertProblem(String message, Executable read) {
 		assertEquals(message, assertThrows(IllegalStateException.class, read).getMessage());
 	}
