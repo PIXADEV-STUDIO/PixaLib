@@ -2,6 +2,20 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Changed
+
+- `YamlNode.decimal` rejects `.NaN` and `.inf`, which passed every price check before.
+- A refused cooldown no longer goes through the waits of all players.
+
+### Fixed
+
+- A section where the owner adds entries came back with its examples when the owner had deleted all of it. It is added empty now.
+- New options are also added to sections that take others from an anchor with `<<`.
+- Files of the jar were left open after a language was loaded.
+- Two updates of the same file within one second no longer fail because of the backup.
+
 ## 1.0.0-beta.4
 
 ### Added
