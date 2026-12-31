@@ -124,9 +124,8 @@ final class YamlUpdate {
 		for (final NodeTuple entry : mapping.getValue())
 			present.put(key(entry), entry);
 
-		// Keys merged from an anchor are not visible here, the reader reports it if one is really missing
-		if (present.containsKey(MERGE_KEY))
-			return;
+		final Set<String> inherited = new HashSet<>();
+		collectInherited(mapping, inherited, new HashSet<>());
 
 		final Set<String> known = new HashSet<>();
 		final boolean empty = mapping.getValue().isEmpty();
@@ -144,6 +143,9 @@ final class YamlUpdate {
 				continue;
 			}
 
+			if (inherited.contains(key))
+				continue;
+
 			if (mapping.getFlowStyle() == FlowStyle.FLOW)
 				throw new IllegalStateException(file + ": " + (path.isEmpty() ? "the file" : path.substring(0, path.length() - 1))
 						+ " lacks " + key + " and is written in { }. Write its options in separate lines, so the missing ones can be added");
@@ -152,8 +154,29 @@ final class YamlUpdate {
 		}
 
 		for (final NodeTuple entry : mapping.getValue())
-			if (!known.contains(key(entry)))
+			if (!known.contains(key(entry)) && !isMerge(entry))
 				unknown.add(path + key(entry));
+	}
+
+	/**
+	 * Collects the keys that a section takes from others with {@code <<: *anchor}.
+	 */
+	private void collectInherited(MappingNode mapping, Set<String> inherited, Set<Node> visited) {
+		if (!visited.add(mapping))
+			return;
+
+		for (final NodeTuple entry : mapping.getValue()) {
+			if (!isMerge(entry))
+				continue;
+
+			final List<Node> sources = entry.getValueNode() instanceof SequenceNode sequence ? sequence.getValue() : List.of(entry.getValueNode());
+
+			for (final Node source : sources)
+				if (source instanceof MappingNode section) {
+					section.getValue().forEach(other -> inherited.add(key(other)));
+					collectInherited(section, inherited, visited);
+				}
+		}
 	}
 
 	private void compareValue(NodeTuple entry, NodeTuple defaultEntry, String path) {
@@ -186,11 +209,47 @@ final class YamlUpdate {
 		if (!keepsBlankLines && from - 1 > previousEnd && defaultLines.get(from - 1).isBlank())
 			lines.add("");
 
-		for (int line = from; line <= lastLine(entry); line++)
-			lines.add(indent(withoutBreak(defaultLines.get(line)), indent - column(entry)));
+		withoutExamples(entry, path, from).forEach(line -> lines.add(indent(line, indent - column(entry))));
 
 		inserts.computeIfAbsent(after, line -> new ArrayList<>()).add(new Insert(indent, lines));
 		added.add(path);
+	}
+
+	/**
+	 * The default lines of an option, with nothing inside the sections of the owner.
+	 */
+	private List<String> withoutExamples(NodeTuple entry, String path, int from) {
+		final boolean isBlock = entry.getValueNode() instanceof MappingNode mapping && mapping.getFlowStyle() != FlowStyle.FLOW && !isAlias(entry);
+		final int keyLine = entry.getKeyNode().getEndMark().getLine();
+		final List<String> lines = new ArrayList<>();
+
+		if (entry.getValueNode() instanceof MappingNode && ownerSections.contains(path)) {
+			lines.addAll(defaultLines(from, keyLine));
+
+			final String line = lines.removeLast();
+			final int afterColon = line.indexOf(':', line.offsetByCodePoints(0, entry.getKeyNode().getEndMark().getColumn())) + 1;
+			final int comment = line.indexOf(" #", afterColon);
+			lines.add(line.substring(0, afterColon) + " {}" + (isBlock && comment >= 0 ? line.substring(comment) : ""));
+
+			return lines;
+		}
+
+		if (!isBlock)
+			return defaultLines(from, lastLine(entry));
+
+		lines.addAll(defaultLines(from, keyLine));
+		int next = keyLine + 1;
+
+		for (final NodeTuple inner : ((MappingNode) entry.getValueNode()).getValue()) {
+			lines.addAll(withoutExamples(inner, path + "." + key(inner), next));
+			next = lastLine(inner) + 1;
+		}
+
+		return lines;
+	}
+
+	private List<String> defaultLines(int from, int to) {
+		return defaultLines.subList(from, to + 1).stream().map(YamlUpdate::withoutBreak).toList();
 	}
 
 	private static String indent(String line, int change) {
@@ -215,7 +274,7 @@ final class YamlUpdate {
 	}
 
 	private String key(NodeTuple entry) {
-		if (entry.getKeyNode().getTag().equals(Tag.MERGE))
+		if (isMerge(entry))
 			return MERGE_KEY;
 
 		try {
@@ -224,6 +283,11 @@ final class YamlUpdate {
 			throw new IllegalStateException(file + " has a name in line " + (entry.getKeyNode().getStartMark().getLine() + 1) + " that cannot be read: "
 					+ ex.getMessage(), ex);
 		}
+	}
+
+	// "<<" in quotes is an ordinary name
+	private static boolean isMerge(NodeTuple entry) {
+		return entry.getKeyNode().getTag().equals(Tag.MERGE);
 	}
 
 	private static int column(NodeTuple entry) {

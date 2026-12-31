@@ -164,7 +164,7 @@ final class YamlNode // every getter throws IllegalStateException with the file 
 
 There are no default values on purpose. Check optional keys with `has`. To reload, load the file again and replace your old values only after everything was read.
 
-`loadUpdated` never changes or removes what the server owner wrote, and copies the old file to `backups/`. Pass the paths of sections where the owner adds and removes entries, e.g. `loadUpdated(this, "config.yml", "Shops")`, or deleted examples come back. Use plain `load` for files that consist only of such entries.
+`loadUpdated` never changes or removes what the server owner wrote, and copies the old file to `backups/`. Pass the paths of sections where the owner adds and removes entries, e.g. `loadUpdated(this, "config.yml", "Shops")`, or deleted examples come back. If such a section is missing, it is added empty (`Shops: {}`). Use plain `load` for files that consist only of such entries.
 
 ```java
 final class Messages // texts of one language from lang/<language>.yml, immutable

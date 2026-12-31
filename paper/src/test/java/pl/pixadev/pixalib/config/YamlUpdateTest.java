@@ -68,6 +68,40 @@ final class YamlUpdateTest {
 		assertEquals("Shops:\n  mine:\n    Price: 1\n", YamlUpdate.of("t.yml", "Shops:\n  mine:\n    Price: 1\n", "Shops:\n  one:\n    Price: 5\n", OWNER_SECTIONS).apply());
 	}
 
+	@Test
+	void addsMissingOwnerSectionsWithoutExamples() {
+		assertEquals("Title: A\n# Your shops\nShops: {} # by id\n",
+				YamlUpdate.of("t.yml", "Title: A\n", "Title: B\n# Your shops\nShops: # by id\n  # Cheap\n  one:\n    Price: 5\n", OWNER_SECTIONS).apply());
+		assertEquals("Title: A\nMenu:\n  Size: 1\n  # Yours\n  \"My shops\": {}\n  Last: 2\n",
+				YamlUpdate.of("t.yml", "Title: A\n", "Title: B\nMenu:\n  Size: 1\n  # Yours\n  \"My shops\":\n    one:\n      Price: 5\n  Last: 2\n", Set.of("Menu.My shops")).apply());
+		assertEquals("Shops: {} # mine\n", YamlUpdate.of("t.yml", "", "Shops: &shops # mine\n  one: 5\n", OWNER_SECTIONS).apply());
+		assertEquals("Shops: {}\n", YamlUpdate.of("t.yml", "", "Shops: {one: 5}\n", OWNER_SECTIONS).apply());
+	}
+
+	@Test
+	void addsOptionsNextToMergedOnes() {
+		final YamlUpdate update = YamlUpdate.of("t.yml", "Base: &base\n  A: 1\nShop:\n  <<: *base\n  Cost: 2\n", "Shop:\n  A: 9\n  Cost: 9\n  Cooldown: 30\n", OWNER_SECTIONS);
+
+		assertEquals(List.of("Shop.Cooldown"), update.added());
+		assertEquals(List.of("Base"), update.unknown());
+		assertEquals(Map.of("A", 1, "Cost", 2, "Cooldown", 30), new Yaml().<Map<String, Object>>load(update.apply()).get("Shop"));
+	}
+
+	@Test
+	void quotedMergeKeyIsAnOrdinaryName() {
+		final YamlUpdate update = YamlUpdate.of("t.yml", "Base: &base\n  A: 1\nShop:\n  \"<<\": *base\n", "Shop:\n  A: 9\n", OWNER_SECTIONS);
+
+		assertEquals(List.of("Shop.A"), update.added());
+		assertEquals(List.of("Shop.<<", "Base"), update.unknown());
+	}
+
+	@Test
+	void readsMergedOptionsOfSeveralAnchors() {
+		final String own = "One: &one\n  A: 1\nTwo: &two\n  <<: *one\n  B: 2\nThree: &three\n  C: 3\nShop:\n  <<: [*two, *three]\n";
+
+		assertEquals(List.of("Shop.D"), YamlUpdate.of("t.yml", own, "Shop:\n  A: 9\n  B: 9\n  C: 9\n  D: 9\n", OWNER_SECTIONS).added());
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = { "- a\n", "a: [\n", "Menu: {Title: x}\n", "!custom foo: 1\n", "!!int x: 1\n", "!!seq x: 1\n" })
 	void unreadableFilesNameTheFile(String text) {
