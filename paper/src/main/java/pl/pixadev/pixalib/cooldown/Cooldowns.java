@@ -31,11 +31,17 @@ public final class Cooldowns {
 			throw new IllegalArgumentException("The wait must not be negative: " + wait);
 
 		final long now = System.nanoTime();
-		final long end = now + wait.toNanos();
+		final Key key = new Key(player, action);
+		final Long running = ends.get(key);
+
+		// Clicking again and again must not go through the waits of all players
+		if (running != null && running - now > 0)
+			return false;
 
 		ends.values().removeIf(other -> other - now <= 0);
 
-		return ends.putIfAbsent(new Key(player, action), end) == null;
+		// The wait starts after the cleaning, which can take longer than a short wait
+		return ends.putIfAbsent(key, System.nanoTime() + wait.toNanos()) == null;
 	}
 
 	/**
