@@ -54,7 +54,7 @@ public final class YamlNode {
 	 * changed or removed. The old file is copied to the backups folder and options that the plugin does not know are named in the log.
 	 *
 	 * @param ownerSections paths of sections where the owner adds and removes entries, e.g. "Shops". Nothing is added inside them, so deleted examples
-	 *                      do not come back
+	 *                      do not come back. A missing one is added empty
 	 */
 	public static YamlNode loadUpdated(Plugin plugin, String fileName, String... ownerSections) {
 		if (new File(plugin.getDataFolder(), fileName).exists())
@@ -121,6 +121,7 @@ public final class YamlNode {
 
 	public double decimal(String key) {
 		require(section.get(key) instanceof Number, key, "must be a number");
+		require(Double.isFinite(section.getDouble(key)), key, "must be a number that is not NaN or infinite");
 
 		return section.getDouble(key);
 	}

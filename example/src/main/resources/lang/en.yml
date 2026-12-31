@@ -1,0 +1,41 @@
+Prefix: "<gradient:#ff8800:#ffcc00>Shop</gradient> <dark_gray>» "
+
+Menu:
+  Title: "Shop"
+  Offer-Name: "<yellow>{name}"
+  Offer-Lore:
+    - "<gray>Amount: <white>{amount}"
+    - "<gray>Price: <green>{price} emeralds"
+  Page: "<gray>Page {page}"
+  Confirm-Title: "Buy {name}?"
+  Accept: "<green>Buy for {price} emeralds"
+  Decline: "<red>Back"
+
+Bought: "{prefix}<green>You bought {name} for {price} emeralds."
+Too-Expensive: "{prefix}<red>You need {price} emeralds."
+Unavailable: "{prefix}<red>{name} is not available now."
+Wait: "{prefix}<red>Wait {time}."
+Total: "{prefix}<gray>{player} has bought {count} times."
+Reloaded: "{prefix}<green>Reloaded."
+Reload-Failed: "{prefix}<red>Nothing was changed, the console says why."
+
+Command:
+  No-Permission: "{prefix}<red>You do not have permission."
+  Players-Only: "{prefix}<red>Only players can do this."
+  Usage: "{prefix}<gray>{usage}"
+  Unknown-Player: "{prefix}<red>{value} is not online."
+  Wrong-Number: "{prefix}<red>{value} must be a number from {min} to {max}."
+  Unknown-Option: "{prefix}<red>{value} is not one of: {options}"
+
+Format:
+  Group: ","
+  Decimal: "."
+  Thousand: "{number}k"
+  Million: "{number}M"
+  Billion: "{number}B"
+  Trillion: "{number}T"
+  Day: "{number} day"
+  Days: "{number} days"
+  Hours: "{number} h"
+  Minutes: "{number} min"
+  Seconds: "{number} s"

@@ -11,7 +11,7 @@
 
 **The parts every Paper plugin needs, so you do not write them from scratch.**
 
-[API reference](llms.txt) · [Changelog](CHANGELOG.md) · [PixaDev](https://pixadev.pl)
+[API reference](llms.txt) · [Example plugin](example) · [Changelog](CHANGELOG.md) · [PixaDev](https://pixadev.pl)
 
 </div>
 
@@ -60,6 +60,8 @@ public final class ShopPlugin extends JavaPlugin {
     }
 }
 ```
+
+The [example plugin](example) is a complete shop with a config, two languages, a database, a confirmation and commands.
 
 ## Installation
 
