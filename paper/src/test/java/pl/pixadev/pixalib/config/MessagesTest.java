@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +45,28 @@ final class MessagesTest {
 		assertEquals("Gekauft", Messages.load(plugin, "de", "en").template("Bought"));
 		assertTrue(Files.readString(folder.resolve("lang/de.yml")).contains("Bought: \"Gekauft\" # mine\n"));
 		assertTrue(Files.isDirectory(folder.resolve("backups")));
+	}
+
+	@Test
+	void closesTheFilesOfTheJar() {
+		for (final String language : new String[] { "en", "pl" })
+			Messages.load(plugin, language, "en");
+
+		assertEquals(0, FakePlugin.openResources());
+	}
+
+	@Test
+	void updatesInTheSameSecondKeepBothOldFiles() throws IOException {
+		final Path file = folder.resolve("lang/en.yml");
+
+		for (int i = 0; i < 5; i++) {
+			FakePlugin.write(file, "Bought: \"" + i + "\"\n");
+			Messages.load(plugin, "en", "en");
+		}
+
+		try (Stream<Path> files = Files.walk(folder.resolve("backups"))) {
+			assertEquals(5, files.filter(Files::isRegularFile).count());
+		}
 	}
 
 	@Test

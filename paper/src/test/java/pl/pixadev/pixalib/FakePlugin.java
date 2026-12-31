@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 
 import org.bukkit.plugin.Plugin;
@@ -17,7 +18,16 @@ import org.bukkit.plugin.Plugin;
  */
 public final class FakePlugin {
 
+	private static final AtomicInteger OPEN_RESOURCES = new AtomicInteger();
+
 	private FakePlugin() {
+	}
+
+	/**
+	 * How many files of the jar were opened and not closed yet.
+	 */
+	public static int openResources() {
+		return OPEN_RESOURCES.get();
 	}
 
 	public static Plugin create(Path folder, Map<String, String> jar) {
@@ -25,7 +35,7 @@ public final class FakePlugin {
 			case "getName" -> "Test";
 			case "getLogger" -> Logger.getLogger("Test");
 			case "getDataFolder" -> folder.toFile();
-			case "getResource" -> jar.containsKey(arguments[0]) ? new ByteArrayInputStream(jar.get(arguments[0]).getBytes(StandardCharsets.UTF_8)) : null;
+			case "getResource" -> jar.containsKey(arguments[0]) ? new Resource(jar.get(arguments[0])) : null;
 			case "saveResource" -> {
 				write(folder.resolve((String) arguments[0]), jar.get(arguments[0]));
 				yield null;
@@ -40,6 +50,19 @@ public final class FakePlugin {
 			Files.writeString(file, text);
 		} catch (final IOException ex) {
 			throw new UncheckedIOException(ex);
+		}
+	}
+
+	private static final class Resource extends ByteArrayInputStream {
+
+		private Resource(String text) {
+			super(text.getBytes(StandardCharsets.UTF_8));
+			OPEN_RESOURCES.incrementAndGet();
+		}
+
+		@Override
+		public void close() {
+			OPEN_RESOURCES.decrementAndGet();
 		}
 	}
 }

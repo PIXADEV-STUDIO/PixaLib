@@ -47,7 +47,7 @@ final class YamlFiles {
 			if (added.isEmpty())
 				return;
 
-			final Path backup = plugin.getDataFolder().toPath().resolve("backups").resolve(LocalDateTime.now().format(BACKUP_NAME)).resolve(fileName);
+			final Path backup = backup(plugin, fileName);
 			Files.createDirectories(backup.getParent());
 			Files.copy(file, backup);
 			Files.writeString(file, updated);
@@ -57,6 +57,25 @@ final class YamlFiles {
 		} catch (final IOException ex) {
 			throw new UncheckedIOException(fileName + " cannot be updated: " + ex, ex);
 		}
+	}
+
+	static boolean isInJar(Plugin plugin, String name) {
+		try (InputStream in = plugin.getResource(name)) {
+			return in != null;
+		} catch (final IOException ex) {
+			throw new UncheckedIOException(name + " in the jar cannot be closed: " + ex, ex);
+		}
+	}
+
+	private static Path backup(Plugin plugin, String fileName) {
+		final Path backups = plugin.getDataFolder().toPath().resolve("backups");
+		final String time = LocalDateTime.now().format(BACKUP_NAME);
+		Path backup = backups.resolve(time).resolve(fileName);
+
+		for (int number = 2; Files.exists(backup); number++)
+			backup = backups.resolve(time + "_" + number).resolve(fileName);
+
+		return backup;
 	}
 
 	private static String resource(Plugin plugin, String name) throws IOException {

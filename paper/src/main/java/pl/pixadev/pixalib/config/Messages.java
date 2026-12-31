@@ -43,7 +43,7 @@ public final class Messages {
 	public static Messages load(Plugin plugin, String language, String mainLanguage) {
 		final String file = file(language);
 		final String mainFile = file(mainLanguage);
-		final boolean inJar = plugin.getResource(file) != null;
+		final boolean inJar = YamlFiles.isInJar(plugin, file);
 
 		if (!new File(plugin.getDataFolder(), file).exists()) {
 			if (!inJar)
@@ -52,7 +52,7 @@ public final class Messages {
 			plugin.saveResource(file, false);
 		}
 
-		YamlFiles.update(plugin, file, inJar ? List.of(file, mainFile) : List.of(mainFile), Set.of());
+		YamlFiles.update(plugin, file, inJar && !file.equals(mainFile) ? List.of(file, mainFile) : List.of(mainFile), Set.of());
 
 		final Map<String, String> templates = new HashMap<>();
 		YamlNode.load(plugin, file).collectTexts("", templates);
